@@ -1,66 +1,75 @@
-from bs4 import BeautifulSoup
+"""
+Parses the raw product-card HTML files saved by scrape_amazon.py into a clean CSV.
+
+Fix vs old version: every field (title, price, rating, ...) is pulled from WITHIN
+that specific product's own HTML card, instead of building separate flat lists
+(all titles, all prices, all ratings...) and zip()-ing them together. The old
+approach silently misaligned rows whenever one product was missing a field
+(e.g. a brand-new listing with no rating yet), because the lists ended up with
+different lengths.
+"""
+
 import csv
+import glob
+import argparse
+from bs4 import BeautifulSoup
 
-sr_no = 1   # counter start
 
-with open("laptops.csv", "w", newline="", encoding="utf-8") as file:
+def parse(query: str, output_csv: str = None) -> None:
+    output_csv = output_csv or f"{query}s.csv"
+    files = sorted(glob.glob(f"data/{query}_*.html"))
 
-    writer = csv.writer(file)
+    if not files:
+        print(f"No files found for query '{query}' in data/. Run scrape_amazon.py first.")
+        return
 
-    # CSV Header
-    writer.writerow(["Sr No","Brand","Title","Price","MRP","Discount","Rating","Review","Bought","Link"])
-        
+    rows = []
+    sr_no = 1
 
-    for i in range(0,435):
+    for path in files:
+        with open(path, encoding="utf-8") as f:
+            html = f.read()
 
-        path = f"data/laptop_{i}.html"
+        card = BeautifulSoup(html, "html.parser")
 
-        try:
-            with open(path, encoding="utf-8") as f:
-                html = f.read()
-        except:
-            print("File not found:", path)
-            continue
+        title_tag = card.select_one("h2 span")
+        price_tag = card.select_one("span.a-price-whole")
+        mrp_tag = card.select_one("span.a-price.a-text-price span.a-offscreen")
+        rating_tag = card.select_one("span.a-icon-alt")
+        review_tag = card.select_one("span.a-size-base.s-underline-text")
+        link_tag = card.select_one("a.a-link-normal")
 
-        soup = BeautifulSoup(html, "html.parser")
+        title = title_tag.get_text(strip=True) if title_tag else None
+        if not title:
+            continue  # skip cards we couldn't even get a title for (e.g. ads/banners)
 
-        titles = soup.select("h2 span")
-        prices = soup.select("span.a-price-whole")
-        ratings = soup.select("span.a-size-small")
-        reviews = soup.select("span.a-size-mini")
-        boughts = soup.select("span.a-size-base")
-        mrps = soup.select("span.a-price.a-text-price span.a-offscreen")
-        discounts = soup.select("span.a-letter-space + span")
+        price = price_tag.get_text(strip=True) if price_tag else "N/A"
+        mrp = mrp_tag.get_text(strip=True) if mrp_tag else "N/A"
+        rating = rating_tag.get_text(strip=True) if rating_tag else "N/A"
+        review = review_tag.get_text(strip=True) if review_tag else "N/A"
+        link = (
+            "https://www.amazon.in" + link_tag["href"]
+            if link_tag and link_tag.get("href")
+            else "N/A"
+        )
+        brand = title.split()[0]
 
-        for t, p, r, re, b, m, d in zip(titles, prices, ratings, reviews, boughts, mrps, discounts):
+        rows.append([sr_no, brand, title, price, mrp, rating, review, link])
+        sr_no += 1
 
-            try:
+    with open(output_csv, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["Sr No", "Brand", "Title", "Price", "MRP", "Rating", "Reviews", "Link"])
+        writer.writerows(rows)
 
-                title = t.get_text(strip=True)
-                brand = title.split()[0]
+    print(f"CSV created: {output_csv}")
+    print(f"Total products parsed: {sr_no - 1}")
 
-                price = p.get_text(strip=True)
-                mrp = m.get_text(strip=True)
-                discount = d.get_text(strip=True)
 
-                rating = r.get_text(strip=True)
-                review = re.get_text(strip=True)
-                bought = b.get_text(strip=True)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Parse scraped Amazon HTML cards into CSV")
+    parser.add_argument("query", help="Same query used in scrape_amazon.py, e.g. laptop")
+    parser.add_argument("--output", help="Output CSV filename")
+    args = parser.parse_args()
 
-                link_tag = t.find_parent("a")
-                link = "https://www.amazon.in" + link_tag["href"]
-
-                writer.writerow([
-                    sr_no, brand, title, price, mrp,
-                    discount, rating, review, bought, link
-                ])
-
-                sr_no += 1   # increment
-
-            except:
-                continue
-
-        print("Processed file:", i)
-
-print("CSV file created successfully")
-print("Total laptops scraped:", sr_no-1)
+    parse(args.query, args.output)
