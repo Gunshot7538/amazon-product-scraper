@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Find Your Laptop — AI Picks</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
+<style>
+  :root { --bg: #f5f6fb; --card: #ffffff; --primary: #4f46e5; --primary2: #7c3aed; --text: #1f2333; --muted: #6b7280; --border: #e7e8f0; --radius: 16px; }
+  * { box-sizing: border-box; }
+  body { background: linear-gradient(180deg, #eef0fb, #f5f6fb); font-family: 'Inter', sans-serif; color: var(--text); min-height: 100vh; }
+  .card-premium { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 30px rgba(79,70,229,0.08); }
+  .form-control, .form-select { border-radius: 10px; border: 1px solid var(--border); padding: .6rem .8rem; }
+  label.fw-bold { font-size: .88rem; margin-bottom: .35rem; }
+  .btn-premium { background: linear-gradient(135deg, var(--primary), var(--primary2)); border: none; color: #fff; font-weight: 600; border-radius: 10px; padding: .7rem; }
+  .btn-premium:hover { opacity: .92; color: #fff; }
+  .badge-ai { display: inline-flex; align-items: center; gap: .4rem; background: #eef0fd; color: var(--primary); font-weight: 600; padding: .35rem .8rem; border-radius: 20px; font-size: .82rem; }
+</style>
+</head>
+<body>
+<div class="container py-5" style="max-width: 640px;">
+  <div class="text-center mb-4">
+    <span class="badge-ai">🤖 AI Laptop Finder</span>
+    <h1 class="mt-3 mb-2">Find Your Perfect Laptop</h1>
+    <p class="text-muted">Answer a few quick questions — we'll score every scraped laptop and rank the best matches for you.</p>
+  </div>
+
+  <div class="card-premium p-4 p-md-5">
+    <form method="get" action="{% url 'recommend_result' %}">
+      <div class="mb-3">
+        <label class="form-label fw-bold">What will you mainly use it for?</label>
+        <select name="use_case" class="form-select" required>
+          <option value="gaming">Gaming</option>
+          <option value="coding">Coding / Programming</option>
+          <option value="editing">Video Editing / Design</option>
+          <option value="business">Business / Office Work</option>
+          <option value="student">Student / General Use</option>
+          <option value="portable">Portability / Travel</option>
+          <option value="battery">Long Battery Life</option>
+          <option value="general">Just General Use</option>
+        </select>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-bold">Budget (max price in Rs.)</label>
+        <input type="number" name="budget" class="form-control" placeholder="e.g. 60000">
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label fw-bold">RAM preference</label>
+          <select name="ram" class="form-select">
+            <option value="any">Doesn't matter</option>
+            <option value="8">8 GB</option>
+            <option value="16">16 GB</option>
+            <option value="32">32 GB or more</option>
+          </select>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label fw-bold">Storage preference</label>
+          <select name="storage" class="form-select">
+            <option value="any">Doesn't matter</option>
+            <option value="256">256 GB or more</option>
+            <option value="512">512 GB or more</option>
+            <option value="1024">1 TB or more</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <label class="form-label fw-bold">Preferred brand</label>
+          <select name="brand" class="form-select">
+            <option value="any">No preference</option>
+            {% for b in brands %}
+            <option value="{{ b }}">{{ b }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6 mb-3">
+          <label class="form-label fw-bold">Minimum rating</label>
+          <select name="min_rating" class="form-select">
+            <option value="">Any rating</option>
+            <option value="3">3★ and above</option>
+            <option value="4">4★ and above</option>
+            <option value="4.5">4.5★ and above</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-premium w-100 mt-2">Get My Top 5 Picks</button>
+    </form>
+  </div>
+
+  <a href="{% url 'index' %}" class="d-block text-center mt-4 text-muted">← Back to full dashboard</a>
+</div>
+</body>
+</html>
